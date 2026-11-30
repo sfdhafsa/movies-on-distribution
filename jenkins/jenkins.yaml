@@ -16,3 +16,13 @@ jobs:
           }
         }
       }
+
+      multibranchPipelineJob('supmovies-multibranch') {
+        branchSources {
+          git {
+            id('supmovies-sre')
+            remote('https://github.com/sfdhafsa/supmovies-sre.git')
+            includes('*')
+          }
+        }
+      }
