@@ -8,7 +8,7 @@ jobs:
                 remote {
                   url('https://github.com/sfdhafsa/supmovies-sre.git')
                 }
-                branch('*/ci/push-image-to-ghcr')
+                branch('*/main')
               }
             }
             scriptPath('Jenkinsfile')
