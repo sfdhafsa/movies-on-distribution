@@ -1,22 +1,5 @@
 jobs:
   - script: |
-      pipelineJob('supmovies-backend-tests') {
-        definition {
-          cpsScm {
-            scm {
-              git {
-                remote {
-                  url('https://github.com/sfdhafsa/supmovies-sre.git')
-                }
-                branch('*/main')
-              }
-            }
-            scriptPath('Jenkinsfile')
-            lightweight()
-          }
-        }
-      }
-
       multibranchPipelineJob('supmovies-multibranch') {
         branchSources {
           git {
