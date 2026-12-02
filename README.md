@@ -21,7 +21,7 @@ supmovies-sre branch → Jenkins multibranch job
 
 Jenkins checks out the application's Jenkinsfile from each discovered branch. The test stages use short-lived Node containers. The backend deployment image runs Express as a non-root user; the web-client deployment image serves the Vite build with Nginx. Each Dockerfile also has a development target.
 
-The images are `ghcr.io/sfdhafsa/supmovies-backend:<sha>` and `ghcr.io/sfdhafsa/supmovies-web-client:<sha>`. Both use the same 12-character Git commit SHA as their tag. The pushes are separate operations, so one can succeed while the other fails. Only use the pair after the pipeline succeeds.
+The GHCR packages contain images built from the backend and web-client source and Dockerfiles in [supmovies-sre](https://github.com/sfdhafsa/supmovies-sre). The images are `ghcr.io/sfdhafsa/supmovies-backend:<sha>` and `ghcr.io/sfdhafsa/supmovies-web-client:<sha>`. Both use the same 12-character Git commit SHA as their tag. The pushes are separate operations, so one can succeed while the other fails. Only use the pair after the pipeline succeeds.
 
 The web-client deployment image still needs API and Socket.IO routing configured for the target environment. Backend avatar uploads need persistent storage, and the backend has not yet been verified against PostgreSQL in Kubernetes. Jenkins tests run on Node 26 while the backend image uses Node 20; aligning and verifying those versions remains work to do.
 
