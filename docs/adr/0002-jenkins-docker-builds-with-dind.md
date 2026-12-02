@@ -5,7 +5,7 @@
 
 ## Context
 
-Jenkins is the project's CI tool and runs in Docker Compose on my Windows development machine with Docker Desktop and WSL2. This phase stays local to avoid cloud costs, as recorded in [ADR 0001](0001-cost-guardrails.md). Pipeline jobs use short-lived Docker agents with pinned image tags and run lint, tests, image builds, Trivy, Gitleaks, and pushes to a local registry.
+Jenkins is the project's CI tool and runs locally in Docker Compose on a Windows development machine with Docker Desktop. This phase stays local to avoid cloud costs, as recorded in [ADR 0001](0001-cost-guardrails.md). Pipeline jobs use short-lived Node test containers, build application images, and push them to GHCR. Lint, Trivy, and pipeline-based Gitleaks checks remain planned. Gitleaks is currently used as a local pre-commit hook.
 
 The build stage needs a Docker CLI and a Docker daemon. I want to keep the daemon out of the Jenkins controller container and avoid giving Jenkins direct access to Docker Desktop's host socket.
 

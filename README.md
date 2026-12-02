@@ -6,7 +6,24 @@ The goal is to demonstrate how an application can be built, delivered, operated,
 
 ## Project status
 
-**Current phase:** foundations. The controlled application repository has been selected. This SRE repository currently contains the initial project structure, secret scanning, and the first cost-control decision record; application delivery and infrastructure automation are still planned work.
+**Current phase:** local CI. Jenkins runs in Docker Compose and discovers application branches through a multibranch job. The application Jenkinsfile tests the backend and web client, builds their deployment images, and pushes both to GitHub Container Registry (GHCR) with the same commit-SHA tag. The pipeline has been exercised locally.
+
+Local Kubernetes deployment, Helm, Argo CD, Terraform-managed GCP infrastructure, observability, and SLOs remain planned. See [ADR 0001](docs/adr/0001-cost-guardrails.md), [ADR 0002](docs/adr/0002-jenkins-docker-builds-with-dind.md), and [ADR 0003](docs/adr/0003-multibranch-ci-and-container-images.md) for the decisions behind the current setup.
+
+## Current delivery workflow
+
+```text
+supmovies-sre branch → Jenkins multibranch job
+  → backend tests → web-client tests
+  → build backend image → build web-client image
+  → push both images to GHCR with the checked-out commit SHA
+```
+
+Jenkins checks out the application's Jenkinsfile from each discovered branch. The test stages use short-lived Node containers. The backend deployment image runs Express as a non-root user; the web-client deployment image serves the Vite build with Nginx. Each Dockerfile also has a development target.
+
+The images are `ghcr.io/sfdhafsa/supmovies-backend:<sha>` and `ghcr.io/sfdhafsa/supmovies-web-client:<sha>`. Both use the same 12-character Git commit SHA as their tag. The pushes are separate operations, so one can succeed while the other fails. Only use the pair after the pipeline succeeds.
+
+The web-client deployment image still needs API and Socket.IO routing configured for the target environment. Backend avatar uploads need persistent storage, and the backend has not yet been verified against PostgreSQL in Kubernetes. Jenkins tests run on Node 26 while the backend image uses Node 20; aligning and verifying those versions remains work to do.
 
 ## Planned platform
 
@@ -28,7 +45,7 @@ Components will be introduced as the project reaches each phase; this list descr
 | `terraform/envs/` | Environment-specific infrastructure configuration |
 | `terraform/modules/` | Reusable Terraform modules |
 | `ansible/` | Host configuration and automation |
-| `jenkins/` | Jenkins controller and local CI configuration; CI will build the app from the controlled repository |
+| `jenkins/` | Jenkins controller image, plugins, and Configuration as Code for the multibranch job |
 | `helm/` | Helm charts for application components |
 | `gitops/` | Argo CD and GitOps configuration |
 | `observability/` | Metrics, dashboards, alerting, and SLO material |
@@ -59,7 +76,26 @@ Work proceeds in stages so each layer can be exercised locally before adding clo
 
 ## Local setup
 
-The SUPMOVIES source is maintained in the controlled [supmovies-sre repository](https://github.com/sfdhafsa/supmovies-sre), under `SUPCONTENT/`. Local setup instructions for Jenkins, Kubernetes, and the app integration will be added with the relevant phase so commands match the implemented state.
+The SUPMOVIES source is maintained in the controlled [supmovies-sre repository](https://github.com/sfdhafsa/supmovies-sre), under `SUPCONTENT/`. From this repository's root, start the local Jenkins controller and Docker-in-Docker daemon with Docker Desktop running:
+
+```powershell
+docker compose up -d --build
+docker compose ps
+```
+
+Open Jenkins at `http://localhost:8080`. On a fresh Jenkins home, retrieve the initial unlock password with `docker compose exec jenkins cat /var/jenkins_home/secrets/initialAdminPassword`, then complete the setup. Existing Jenkins data is stored in the `jenkins-home` volume.
+
+The push stage expects a Jenkins **Username with password** credential with ID `ghcr-credentials`. Its username is the GitHub account and its password is a GitHub personal access token (classic) with `write:packages` permission. Create and manage that credential in Jenkins; keep the token out of Git and logs. New GHCR packages are private by default, so configure package visibility and Kubernetes pull access for the intended environment.
+
+Open `supmovies-multibranch` and select **Scan Multibranch Pipeline Now** to discover branches. The versioned job configuration does not define a periodic scan or webhook. Changes to `jenkins/jenkins.yaml` require a Configuration as Code reload in Jenkins. Changes to the application Jenkinsfile are picked up from the branch Jenkins builds.
+
+To stop the local services without removing their volumes:
+
+```powershell
+docker compose down
+```
+
+To enable the repository's Gitleaks hook in a new clone, install Gitleaks and run `git config --local core.hooksPath .githooks` from the repository root. Kubernetes and app integration instructions will be added as those parts are implemented.
 
 ## Security
 
