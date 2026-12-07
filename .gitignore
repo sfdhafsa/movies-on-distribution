@@ -52,3 +52,7 @@ terraform.rc
 .env
 .env.*
 !.env.example
+
+# secret file for kubernetes postgres
+/kubernetes/postgres/secret.local.yaml
+
