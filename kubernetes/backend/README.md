@@ -30,9 +30,10 @@ stringData:
   ADMIN_PASSWORD: "replace-with-a-local-admin-password"
   GOOGLE_CLIENT_ID: "replace-with-local-value"
   GOOGLE_CLIENT_SECRET: "replace-with-local-value"
+  TMDB_API_KEY: "replace-with-your-tmdb-api-key"
 ```
 
-The file is ignored by Git. The backend uses `ADMIN_PASSWORD` when creating the initial admin account; changing it does not update an existing account's password. The backend initializes its Google OAuth strategy on startup. Valid OAuth credentials and a suitable callback URL are needed to use Google sign-in.
+The file is ignored by Git. The backend uses `ADMIN_PASSWORD` when creating the initial admin account; changing it does not update an existing account's password. The backend initializes its Google OAuth strategy on startup. Valid OAuth credentials and a suitable callback URL are needed to use Google sign-in. `TMDB_API_KEY` is required for movie data from TMDB.
 
 Apply the ConfigMap and Secret:
 
@@ -40,6 +41,13 @@ Apply the ConfigMap and Secret:
 kubectl --context kind-movies apply `
   -f kubernetes/backend/configmap.yaml `
   -f kubernetes/backend/secret.local.yaml
+```
+
+If the backend is already running and its Secret is updated, restart the Deployment to load the new environment values:
+
+```powershell
+kubectl --context kind-movies -n movies rollout restart deployment/backend
+kubectl --context kind-movies -n movies rollout status deployment/backend
 ```
 
 ## 2. Deploy the backend

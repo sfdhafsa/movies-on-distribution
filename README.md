@@ -8,7 +8,7 @@ The goal is to demonstrate how an application can be built, delivered, operated,
 
 **Current phase:** local CI. Jenkins runs in Docker Compose and discovers application branches through a multibranch job. The application Jenkinsfile tests the backend and web client, builds their deployment images, and pushes both to GitHub Container Registry (GHCR) with the same commit-SHA tag. The pipeline has been exercised locally.
 
-Local Kubernetes deployment, Helm, Argo CD, Terraform-managed GCP infrastructure, observability, and SLOs remain planned. See [ADR 0001](docs/adr/0001-cost-guardrails.md), [ADR 0002](docs/adr/0002-jenkins-docker-builds-with-dind.md), and [ADR 0003](docs/adr/0003-multibranch-ci-and-container-images.md) for the decisions behind the current setup.
+PostgreSQL, the backend, and the web client also run in a local kind cluster. Login and movie data have been tested through local port-forwards. Helm, Argo CD, Terraform-managed GCP infrastructure, observability, and SLOs remain planned. See [ADR 0001](docs/adr/0001-cost-guardrails.md), [ADR 0002](docs/adr/0002-jenkins-docker-builds-with-dind.md), and [ADR 0003](docs/adr/0003-multibranch-ci-and-container-images.md) for the decisions behind the current setup.
 
 ## Current delivery workflow
 
@@ -23,7 +23,7 @@ Jenkins checks out the application's Jenkinsfile from each discovered branch. Th
 
 The GHCR packages contain images built from the backend and web-client source and Dockerfiles in [supmovies-sre](https://github.com/sfdhafsa/supmovies-sre). The images are `ghcr.io/sfdhafsa/supmovies-backend:<sha>` and `ghcr.io/sfdhafsa/supmovies-web-client:<sha>`. Both use the same 12-character Git commit SHA as their tag. The pushes are separate operations, so one can succeed while the other fails. Only use the pair after the pipeline succeeds.
 
-The web-client deployment image still needs API and Socket.IO routing configured for the target environment. Backend avatar uploads need persistent storage, and the backend has not yet been verified against PostgreSQL in Kubernetes. Jenkins tests and the backend image both use Node 26.
+The local frontend reaches the backend through a host port-forward. API and Socket.IO routing for a deployed environment and persistent storage for backend avatar uploads remain to be configured. Jenkins tests and the backend image both use Node 26.
 
 ## Planned platform
 
@@ -46,6 +46,7 @@ Components will be introduced as the project reaches each phase; this list descr
 | `terraform/modules/` | Reusable Terraform modules |
 | `ansible/` | Host configuration and automation |
 | `jenkins/` | Jenkins controller image, plugins, and Configuration as Code for the multibranch job |
+| `kubernetes/` | Local PostgreSQL, backend, and web-client manifests and setup instructions |
 | `helm/` | Helm charts for application components |
 | `gitops/` | Argo CD and GitOps configuration |
 | `observability/` | Metrics, dashboards, alerting, and SLO material |
